@@ -238,10 +238,11 @@ module Garnet::Platform
       flags |= SDL3::WindowFlags::Hidden unless options.visible
       flags |= SDL3::WindowFlags::Resizable if options.resizable
       case options.graphics_api
-      in .open_gl?                  then flags |= SDL3::WindowFlags::OpenGL
-      in .metal?                    then flags |= SDL3::WindowFlags::Metal
-      in .vulkan?                   then flags |= SDL3::WindowFlags::Vulkan
-      in .none?, GraphicsAPI::D3D12 then flags
+      in .open_gl? then flags |= SDL3::WindowFlags::OpenGL
+      in .metal?   then flags |= SDL3::WindowFlags::Metal
+      in .vulkan?  then flags |= SDL3::WindowFlags::Vulkan
+      in .none?, GraphicsAPI::D3D12
+        # No extra SDL window flag needed for D3D12 or headless/none.
       end
       flags
     end
