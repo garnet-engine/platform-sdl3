@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      LIBRARY_PATH: /opt/homebrew/lib
+      PKG_CONFIG_PATH: /opt/homebrew/lib/pkgconfig
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: crystal-lang/install-crystal@47f17b5ecff0cc09e96fa95f5220311329bf4bc8 # v1.10.0
+        with:
+          crystal: 1.19.1
+
+      - name: Install SDL3
+        run: brew install sdl3
+
+      - name: Configure access to private garnet-engine shards
+        env:
+          GARNET_SHARDS_TOKEN: ${{ secrets.GARNET_SHARDS_TOKEN }}
+        run: |
+          if [ -n "${GARNET_SHARDS_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${GARNET_SHARDS_TOKEN}@github.com/garnet-engine/".insteadOf "https://github.com/garnet-engine/"
+          fi
+
+      - name: Install shards
+        run: shards install
+
+      - name: Run specs
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: crystal spec
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      SDL_VERSION: "3.4.20"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: crystal-lang/install-crystal@47f17b5ecff0cc09e96fa95f5220311329bf4bc8 # v1.10.0
+        with:
+          crystal: 1.19.1
+
+      - name: Install SDL3
+        run: |
+          curl -fsSL -o sdl.zip "https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL3-devel-${SDL_VERSION}-VC.zip"
+          unzip -q sdl.zip -d "$RUNNER_TEMP"
+          sdl_lib="$RUNNER_TEMP/SDL3-${SDL_VERSION}/lib/x64"
+          echo "CRYSTAL_LIBRARY_PATH=$(crystal env CRYSTAL_LIBRARY_PATH);$(cygpath -w "$sdl_lib")" >> "$GITHUB_ENV"
+          echo "$sdl_lib" >> "$GITHUB_PATH"
+
+      - name: Install shards
+        run: shards install
+
+      - name: Run specs
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: crystal spec
+
+  ameba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install Ameba
+        run: |
+          curl -fsSL https://github.com/crystal-ameba/ameba/releases/download/v1.7.0/ameba-1.7.0-linux-musl-x86_64.tar.gz \
+            | tar -xz -C /usr/local/bin ameba
+
+      - name: Run Ameba
+        run: ameba --no-color

@@ -1,0 +1,12 @@
+name: garnet-platform-sdl3
+version: 0.1.0
+crystal: ">= 1.19.1"
+license: MIT
+
+dependencies:
+  garnet-platform:
+    github: garnet-engine/platform
+    branch: main
+  sdl3:
+    github: garnet-engine/sdl3.cr
+    branch: main
