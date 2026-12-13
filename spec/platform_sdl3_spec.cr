@@ -28,6 +28,9 @@ describe Garnet::Platform::SDL3Host do
       window.wake_events
       window.poll_events.should be_true
       window.close_requested = true
+      # Delayed titlebar actions must not touch an already destroyed SDL window.
+      window.toggle_maximize
+      window.minimize
       window.closed?.should be_true
     end
   end

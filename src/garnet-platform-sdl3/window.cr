@@ -163,6 +163,19 @@ module Garnet::Platform
       @window.relative_mouse_mode = locked
     end
 
+    def toggle_maximize : Nil
+      return if @closed
+      if @window.flags.maximized?
+        @window.restore
+      else
+        @window.maximize
+      end
+    end
+
+    def minimize : Nil
+      @window.minimize unless @closed
+    end
+
     def text_input_rect=(rect : Tuple(Int32, Int32, Int32, Int32)?) : Nil
       @window.text_input_area = rect
     end
@@ -237,6 +250,7 @@ module Garnet::Platform
       flags = SDL3::WindowFlags::HighPixelDensity
       flags |= SDL3::WindowFlags::Hidden unless options.visible
       flags |= SDL3::WindowFlags::Resizable if options.resizable
+      flags |= SDL3::WindowFlags::Borderless if options.unified_titlebar && {% if flag?(:darwin) %}false{% else %}true{% end %}
       case options.graphics_api
       in .open_gl? then flags |= SDL3::WindowFlags::OpenGL
       in .metal?   then flags |= SDL3::WindowFlags::Metal
